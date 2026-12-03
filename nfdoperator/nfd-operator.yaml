@@ -1,0 +1,25 @@
+# Argo CD Application: deploys Node Feature Discovery (Helm chart from an OCI registry) to the CRC cluster.
+# OCI Helm charts need a real chart version in targetRevision; "HEAD" only works for Git repos.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: nfd-operator
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: registry.k8s.io/nfd/charts   # no oci:// prefix, no chart name
+    chart: node-feature-discovery
+    targetRevision: 0.20.1
+    helm:
+      releaseName: nfd
+  destination:
+    name: crc                             # OpenShift CRC (api.crc.testing:6443)
+    namespace: node-feature-discovery
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
+      - CreateNamespace=true
