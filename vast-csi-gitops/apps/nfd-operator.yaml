@@ -7,12 +7,16 @@ metadata:
   namespace: argocd
 spec:
   project: default
-  source:
-    repoURL: registry.k8s.io/nfd/charts   # no oci:// prefix, no chart name
-    chart: node-feature-discovery
-    targetRevision: 0.20.1
-    helm:
-      releaseName: nfd
+  sources:
+    - repoURL: registry.k8s.io/nfd/charts   # no oci:// prefix, no chart name
+      chart: node-feature-discovery
+      targetRevision: 0.20.1
+      helm:
+        releaseName: nfd
+    # OpenShift extras (SCC RoleBinding for the worker) from this Git repo
+    - repoURL: https://github.com/Ganeshraja1992/vast-csi-operator.git
+      targetRevision: main
+      path: vast-csi-gitops/manifests/nfd-openshift
   destination:
     name: crc                             # OpenShift CRC (api.crc.testing:6443)
     namespace: node-feature-discovery
