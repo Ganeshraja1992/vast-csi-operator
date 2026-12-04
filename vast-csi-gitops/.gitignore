@@ -1,0 +1,7 @@
+# Never commit secrets or kubeconfigs
+*.kubeconfig
+kubeconfig*
+*pull-secret*
+*.pem
+*.key
+.DS_Store
