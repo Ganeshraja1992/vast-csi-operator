@@ -1,23 +1,30 @@
-# Argo CD Application: deploys the VAST CSI operator Helm chart to the CRC cluster.
-# To upgrade, change targetRevision, then commit and push. Argo CD syncs it.
+# Argo CD Application: takes over the existing Helm install of the VAST CSI
+# operator on the POC cluster (CRC). Argo CD runs on minikube.
+# The values below must match the live release so the first sync changes nothing:
+#   helm get values vastcsi-operator -n vast-csi      (POC: none, chart defaults)
+#   helm list -n vast-csi                             (POC: chart vastcsi-operator-2.6.6)
+# To upgrade: change targetRevision, commit, push. Argo CD syncs it.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
   name: vastcsi-operator
-  namespace: argocd                 # Argo CD's namespace in minikube
+  namespace: argocd                 # Argo CD's namespace on minikube
+  # No resources-finalizer: deleting this Application leaves the operator running.
 spec:
   project: default
   source:
-    repoURL: https://vast-data.github.io/vast-csi        # from: helm repo list   (the VAST chart repo, not your Git repo)
+    repoURL: https://vast-data.github.io/vast-csi   # the VAST chart repo, not your Git repo
     chart: vastcsi-operator
-    targetRevision: 2.6.4           # current version. Use "2.6.*" to auto-pick patch releases
+    targetRevision: 2.6.6           # same version as the running Helm release
     helm:
       releaseName: vastcsi-operator # must match the existing Helm release name
-      # Paste the output of: helm get values vastcsi-operator -n vast-csi
-      # valuesObject:
-      #   key: value
+      valuesObject:
+        # The only change from the live release: the chart's default
+        # kube-rbac-proxy image is amd64-only and crash-loops on the arm64 CRC
+        # node (Apple Silicon). This build is multi-arch.
+        proxyImage: quay.io/brancz/kube-rbac-proxy:v0.19.1
   destination:
-    name: crc                       # the cluster name used in: argocd cluster add ... --name crc
+    name: crc                       # cluster name from: argocd cluster add ... --name crc
     namespace: vast-csi
   syncPolicy:
     automated:
@@ -25,4 +32,4 @@ spec:
       selfHeal: true
     syncOptions:
       - ServerSideApply=true        # VAST CRDs are large
-      - CreateNamespace=true
+      - CreateNamespace=false       # namespace already exists
